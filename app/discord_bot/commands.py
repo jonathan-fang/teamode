@@ -69,6 +69,9 @@ class CommandsMixin:
         async def _cancel_break(self, channel_id: int) -> None: ...
         def _reset_streak(self, channel_id: int) -> None: ...
 
+        # Provided by StaleSessionMixin — same reasoning.
+        def _end_stale_session(self, channel_id: int) -> None: ...
+
     def _register_command(self) -> None:
         """Register /teamode, /groove and /handoff on the global command tree.
 
@@ -213,7 +216,10 @@ class CommandsMixin:
         if mode == SessionMode.VOICE and voice_channel is None:
             return MSG_NOT_IN_VOICE
 
-        # Guard 3 — no active session in this text channel.
+        # Guard 3 — no active session in this text channel. A stuck one
+        # (ACTIVE but never going to end) is ended first, so the channel
+        # can't stay blocked until a restart.
+        self._end_stale_session(channel.id)
         if self._registry.find_active_in_text_channel(str(channel.id)) is not None:
             return MSG_SESSION_ACTIVE
 

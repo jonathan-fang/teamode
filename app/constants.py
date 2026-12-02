@@ -59,6 +59,12 @@ SOLO_GRACE_SECONDS = 300
 EDIT_INTERVAL_SECONDS = 10  # timer embed edit cadence
 BACKOFF_FLOOR_DEFAULT = 10.0  # timer-edit backoff floor (s); doubles per 429
 BACKOFF_FLOOR_CAP = 60.0  # upper bound for that doubling
+# Upper bound on one countdown tick (timer edit + wrap-up nudge). A tick
+# that hangs past this is abandoned so the countdown keeps going.
+TICK_TIMEOUT_SECONDS = 20.0
+# An ACTIVE session this far past its scheduled end is treated as stuck
+# and ended when a new session is started in its channel.
+STALE_SESSION_GRACE_SECONDS = 120
 
 WELCOME_PROMPT_DELAY_SECONDS = 1.0  # welcome -> Set Intention prompt gap
 INTENTION_MAX_LENGTH = 4000  # Discord modal text-input limit
@@ -198,6 +204,7 @@ FOLLOWUP_WHY_PROMPT = (
 )
 
 SOLO_GRACE_ENDED = "Session ended — facilitator did not return."
+STALE_SESSION_ENDED = "Session ended — the timer stopped unexpectedly."
 
 # ---------------------------------------------------------------------------
 # New copy — voice channel status (used later)
