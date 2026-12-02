@@ -19,6 +19,8 @@ if not _raw_token:
 
 DISCORD_BOT_TOKEN: str = _raw_token
 TEAMODE_DB_PATH: str = os.environ.get("TEAMODE_DB_PATH", "./sessions.db")
+# Rotating log file (in addition to the console); empty disables it.
+TEAMODE_LOG_PATH: str = os.environ.get("TEAMODE_LOG_PATH", "./teamode.log")
 
 
 def _load_timezone(raw_tz: str) -> tzinfo:

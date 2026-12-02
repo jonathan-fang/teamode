@@ -109,6 +109,7 @@ Sample `.env` at the repo root (gitignored):
 DISCORD_BOT_TOKEN=<your-bot-token>
 TEAMODE_DEV_GUILD_ID=<your-dev-guild-id>
 TEAMODE_DB_PATH=./sessions.db
+TEAMODE_LOG_PATH=./teamode.log
 ```
 
 `.env.example` carries stub values only — never commit a real token.

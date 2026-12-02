@@ -1,13 +1,14 @@
 """TeaMode entry point — orchestration only, no business logic."""
 
 import logging
+import logging.handlers
 import shutil
 import sys
 
 import app.db as db
 from app.constants import PID_FILE_PATH
 from app.discord_bot import TeaModeBot
-from app.config import DISCORD_BOT_TOKEN, TEAMODE_DB_PATH
+from app.config import DISCORD_BOT_TOKEN, TEAMODE_DB_PATH, TEAMODE_LOG_PATH
 from app.pidlock import acquire_pid_lock
 from app.session import SessionRegistry
 
@@ -16,6 +17,27 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
 )
 logger = logging.getLogger(__name__)
+
+LOG_FILE_MAX_BYTES = 1_000_000
+LOG_FILE_BACKUP_COUNT = 3
+
+
+def add_file_logging(path: str) -> None:
+    """Also write logs to a rotating file at *path* (no-op when empty), so
+    tracebacks survive the launcher terminal's scrollback."""
+    if not path:
+        return
+    handler = logging.handlers.RotatingFileHandler(
+        path,
+        maxBytes=LOG_FILE_MAX_BYTES,
+        backupCount=LOG_FILE_BACKUP_COUNT,
+        encoding="utf-8",
+    )
+    handler.setFormatter(
+        logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+    )
+    logging.getLogger().addHandler(handler)
+
 
 FFMPEG_MISSING_WARNING = (
     "ffmpeg not found on PATH — reverie playback will fail."
@@ -33,6 +55,7 @@ def main() -> None:
     sys.stdout.write("\x1b]0;TeaMode\x07")
     sys.stdout.flush()
 
+    add_file_logging(TEAMODE_LOG_PATH)
     acquire_pid_lock(PID_FILE_PATH)
     check_ffmpeg()
 
