@@ -30,6 +30,21 @@
   HH:MM" and disables a still-pending welcome's buttons. Sessions from
   before this change can't be tidied (no stored ids); a stuck voice
   channel status after a `/teamode` crash still needs clearing by hand.
+- **Channel blocked by a dead timer.** A network error or hung request
+  while editing the timer could kill the countdown without ending the
+  session, so every new `/teamode` or `/groove` in that channel was
+  refused as "already running" until Ocha restarted. A failed or slow
+  tick is now logged and skipped (each is capped at 20s), a countdown
+  that fails anyway still runs the end of session, and starting a session
+  in a channel whose session is stuck (countdown dead, or more than two
+  minutes past its end) ends the stuck one first ("Session ended — the
+  timer stopped unexpectedly.").
+
+### Added (ops)
+
+- **Log file.** Ocha also logs to a rotating `./teamode.log` (1 MB × 3),
+  set by `TEAMODE_LOG_PATH` (empty disables), so tracebacks outlive the
+  launcher terminal.
 
 ### Changed
 

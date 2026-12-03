@@ -173,6 +173,7 @@ root, gitignored):
 ```bash
 export DISCORD_BOT_TOKEN="..."                      # required
 export TEAMODE_DB_PATH="./sessions.db"              # optional; this is the default
+export TEAMODE_LOG_PATH="./teamode.log"            # optional; rotating log file, empty disables
 export TEAMODE_DEV_GUILD_ID="111...,222..."         # optional; comma-separated guild IDs
 export TEAMODE_TIMEZONE="America/Los_Angeles"       # optional; IANA name, this is the default
 ```

@@ -587,10 +587,19 @@ class IntentionModal(discord.ui.Modal, title=INTENTION_MODAL_TITLE):
                     session_id,
                 )
                 return
-            await session_module.run_countdown(
-                duration_minutes=duration_minutes,
-                on_tick=lambda s: self._bot._on_countdown_tick(session_id, s),
-            )
+            try:
+                await session_module.run_countdown(
+                    duration_minutes=duration_minutes,
+                    on_tick=lambda s: self._bot._on_countdown_tick(session_id, s),
+                )
+            except Exception:  # broad on purpose: the session must still end
+                # Ticks already swallow their own failures, so this is a
+                # last resort. Without it the session would stay ACTIVE
+                # forever and block new sessions in this channel.
+                logger.exception(
+                    "Countdown for session %s failed — ending the session early",
+                    session_id,
+                )
             self._bot._registry.mark_followup(session_id=session_id)
             # The countdown is over. edit_state is left for
             # _run_end_of_session to take (it finalizes the timer message

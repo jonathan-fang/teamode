@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 import discord
@@ -11,6 +12,7 @@ from app.constants import (
     BACKOFF_FLOOR_CAP,
     BACKOFF_FLOOR_DEFAULT,
     EDIT_INTERVAL_SECONDS,
+    TICK_TIMEOUT_SECONDS,
     WRAP_UP_MINUTES,
 )
 from app.discord_bot.tasks import spawn_logged
@@ -31,6 +33,34 @@ class TimerMixin:
 
     async def _on_countdown_tick(self, session_id: int, seconds_remaining: int) -> None:
         """Tick callback injected into ``run_countdown``.
+
+        ``run_countdown`` awaits each tick inline, so a tick that raises or
+        hangs would end or freeze the countdown and leave the session stuck
+        ACTIVE. This wrapper bounds a tick to *TICK_TIMEOUT_SECONDS* and
+        logs any failure instead of propagating it; cancellation still
+        propagates (``CancelledError`` is not an ``Exception``).
+        """
+        try:
+            async with asyncio.timeout(TICK_TIMEOUT_SECONDS):
+                await self._run_countdown_tick(session_id, seconds_remaining)
+        except TimeoutError:
+            logger.warning(
+                "Countdown tick for session %s at %ds timed out after %.0fs",
+                session_id,
+                seconds_remaining,
+                TICK_TIMEOUT_SECONDS,
+            )
+        except Exception:  # broad on purpose: a tick must never end the countdown
+            logger.exception(
+                "Countdown tick for session %s at %ds failed",
+                session_id,
+                seconds_remaining,
+            )
+
+    async def _run_countdown_tick(
+        self, session_id: int, seconds_remaining: int
+    ) -> None:
+        """One countdown tick: wrap-up nudge, then the timer edit.
 
         Fires every second.  Checks the one-time wrap-up nudge first (it has
         its own trigger point, independent of the edit cadence), then only

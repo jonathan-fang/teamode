@@ -16,6 +16,7 @@ from app.discord_bot.clear import ClearMixin
 from app.discord_bot.commands import CommandsMixin
 from app.discord_bot.lifecycle import LifecycleMixin
 from app.discord_bot.runtime import RuntimeStore
+from app.discord_bot.stale import StaleSessionMixin
 from app.discord_bot.stats import StatsMixin
 from app.discord_bot.tasks import spawn_logged
 from app.discord_bot.timer import TimerMixin
@@ -34,6 +35,7 @@ class TeaModeBot(
     BreakMixin,
     ClearMixin,
     StatsMixin,
+    StaleSessionMixin,
 ):
     """Owns the Discord client, command tree, DB connection, and session registry.
 

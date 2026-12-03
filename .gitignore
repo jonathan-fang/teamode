@@ -17,6 +17,9 @@ sessions.db-journal
 sessions.db-wal
 sessions.db-shm
 
+# Logs
+teamode.log*
+
 # Editors / OS
 .DS_Store
 .idea/
