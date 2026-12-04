@@ -388,3 +388,61 @@ async def test_participant_prompt_fallback_when_no_members(
     inter.followup.send.assert_called_once()
     prompt_text: str = inter.followup.send.call_args.args[0]
     assert prompt_text == MSG_PARTICIPANT_PROMPT.format(mentions="")
+
+
+# ---------------------------------------------------------------------------
+# Start ordering and failed-welcome rollback
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_welcome_is_sent_before_previous_session_cleanup(
+    bot: TeaModeBot,
+) -> None:
+    """The interaction is answered before the cleanup's own Discord calls."""
+    inter = _make_voice_interaction()
+    calls: list[str] = []
+
+    async def record_welcome(*_args: Any, **_kwargs: Any) -> None:
+        calls.append("welcome")
+
+    async def record_cleanup(*_args: Any, **_kwargs: Any) -> None:
+        calls.append("cleanup")
+
+    inter.response.send_message.side_effect = record_welcome
+    with (
+        patch("app.discord_bot.commands.asyncio.sleep", new=AsyncMock()),
+        patch.object(
+            bot, "_cleanup_previous_session_messages", side_effect=record_cleanup
+        ),
+    ):
+        await bot._handle_teamode(inter)
+
+    assert calls == ["welcome", "cleanup"]
+
+
+@pytest.mark.asyncio
+async def test_failed_welcome_cancels_session_and_frees_channel(
+    bot: TeaModeBot,
+    conn: sqlite3.Connection,
+    registry: SessionRegistry,
+) -> None:
+    """An expired interaction (10062) must not leave a pending session behind."""
+    inter = _make_voice_interaction(channel_id=333)
+    response = MagicMock(status=404, reason="Not Found")
+    inter.response.send_message.side_effect = discord.NotFound(
+        response, {"code": 10062, "message": "Unknown interaction"}
+    )
+
+    with pytest.raises(discord.NotFound):
+        await bot._handle_teamode(inter)
+
+    assert registry.find_active_in_text_channel("333") is None
+    row = conn.execute("SELECT status FROM sessions").fetchone()
+    assert row[0] == "cancelled"
+
+    # A retry in the same channel now starts a session.
+    retry = _make_voice_interaction(channel_id=333)
+    with patch("app.discord_bot.commands.asyncio.sleep", new=AsyncMock()):
+        await bot._handle_teamode(retry)
+    assert registry.find_active_in_text_channel("333") is not None
