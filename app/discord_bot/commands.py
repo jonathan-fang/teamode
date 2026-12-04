@@ -158,6 +158,20 @@ class CommandsMixin:
         if not via_go_again:
             self._reset_streak(channel.id)
 
+        # Answer the interaction first: Discord voids it after 3 seconds,
+        # and the cleanup below makes its own Discord calls. If the answer
+        # fails, cancel the session so the channel isn't left blocked by a
+        # pending session with no welcome and no expiry watchdog.
+        try:
+            await self._post_welcome(interaction, session_id, channel)
+        except Exception:  # broad on purpose: the channel must still be freed
+            self._registry.mark_cancelled(session_id=session_id)
+            raise
+
+        # Arm the pending-expiry watchdog — cancelled once the intention is
+        # submitted (see IntentionModal.on_submit).
+        self._arm_pending_expiry(session_id)
+
         await self._cleanup_previous_session_messages(channel)
 
         # Clear any standing chain prompt (Go again / break offer) and
@@ -166,12 +180,6 @@ class CommandsMixin:
         # which reaches here via the same start path.
         await self._clear_chain_state(channel.id)
         await self._cancel_break(channel.id)
-
-        await self._post_welcome(interaction, session_id, channel)
-
-        # Arm the pending-expiry watchdog — cancelled once the intention is
-        # submitted (see IntentionModal.on_submit).
-        self._arm_pending_expiry(session_id)
 
         # Post the participant prompt after the welcome embed. A Groove
         # session has no voice members to ping.
