@@ -157,12 +157,19 @@ and what you set out to do, or check `/stats`.
 
 ### Install
 
+New device:
+
 ```bash
+# Install uv once per device (skip if `uv --version` works)
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
 git clone https://github.com/jonathan-fang/teamode.git
 cd teamode
-python3 -m venv .venv
+
+# Create .venv and install runtime + dev + art (Pillow) dependencies from uv.lock
+# (runtime only, e.g. on a server: uv sync --no-default-groups)
+uv sync
 source .venv/bin/activate
-pip install -r requirements.txt
 ```
 
 ### Configure
@@ -337,8 +344,8 @@ If you're contributing, start with [`AGENTS.md`](AGENTS.md) →
 
 ## Art assets
 
-`scripts/generate_art.py` (Pillow, dev-only — see
-`requirements-dev.txt`, never installed at runtime) deterministically
+`scripts/generate_art.py` (Pillow, dev-only — the `art` dependency
+group in `pyproject.toml`, never a runtime dependency) deterministically
 generates icon/banner/avatar candidates into a review folder
 (`--out`, default `.debug-images/`). A person reviews the candidates
 and places the chosen finals in `assets/` as `app-icon.png`

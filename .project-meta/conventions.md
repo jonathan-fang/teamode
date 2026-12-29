@@ -620,7 +620,7 @@ errors — log the cause; never swallow.
 - Add tests for features added this cycle.
 - Scan for dead code with `vulture`; remove findings (or whitelist
   with justification — `vulture --make-whitelist` produces a stub).
-- Run `pip-audit -r requirements.txt`; fix all high/critical findings.
+- Run `uv export --no-hashes --all-groups -o /tmp/teamode-reqs.txt && .venv/bin/pip-audit -r /tmp/teamode-reqs.txt`; fix all high/critical findings.
 
 **Branch hygiene:** Verify the working tree is clean. Delete merged
 feature branches.
@@ -637,12 +637,17 @@ Push only after the tag is confirmed clean. Never force-push `main`.
 
 ## Dependency Maintenance
 
-**Pre-release (blocking):** Run `pip-audit` against `requirements.txt`
-before every release. Fix all high/critical findings before tagging.
+**Pre-release (blocking):** Run `pip-audit` against the locked
+dependencies before every release. Fix all high/critical findings before tagging.
 
-**Monthly cadence (non-blocking):** Run `pip list --outdated` every
+```bash
+uv export --no-hashes --all-groups -o /tmp/teamode-reqs.txt && .venv/bin/pip-audit -r /tmp/teamode-reqs.txt
+```
+
+**Monthly cadence (non-blocking):** Run `uv tree --outdated --depth 1` every
 month or two. Manually review and bump meaningful packages —
 discord.py updates, security patches.
 
-**Pinning:** Pin exact versions in `requirements.txt` (e.g.
-`discord.py==2.4.0`, not `discord.py>=2.4`). Upgrades are intentional.
+**Pinning:** Pin exact versions in `pyproject.toml` (e.g.
+`discord.py==2.4.0`, not `discord.py>=2.4`) and commit `uv.lock` with every
+dependency change. Upgrades are intentional.

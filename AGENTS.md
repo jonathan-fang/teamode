@@ -53,8 +53,8 @@ teamode/                      ← repo root
 │   └── generate_art.py       ← dev-only art candidate generator (Pillow)
 ├── tests/                    ← pytest suite
 ├── docs/                     ← Discord platform notes, schema, comparisons
-├── requirements.txt          ← pinned runtime dependencies
-├── requirements-dev.txt      ← dev-only deps (Pillow, for generate_art.py)
+├── pyproject.toml            ← pinned deps (runtime, dev + art groups) + tool config
+├── uv.lock                   ← every resolved package (uv lock; commit it)
 ├── .project-meta/            ← conventions, UI-ADR, project-meta artifacts
 ├── .LLMAO/                   ← LLMAO workflow docs
 ├── .project-meta/USEE/       ← USEE knowledge framework (under project-meta)
@@ -157,12 +157,11 @@ and the single-instance PID lock, respectively.
 
 ## Build, Test, and Development Commands
 
-Create or activate the local virtual environment:
+Dependencies are managed with [uv](https://docs.astral.sh/uv/) (`pyproject.toml` + `uv.lock`). `uv sync` creates `.venv/` and installs runtime, dev and art (Pillow) dependencies:
 
 ```bash
-python3 -m venv .venv
+uv sync
 source .venv/bin/activate
-pip install -r requirements.txt
 ```
 
 Run the bot:
@@ -182,6 +181,8 @@ Run the automated suite:
 - `discord.py[voice]` — Discord client + voice extras (PyNaCl + Opus)
 - `python-dotenv` — env var loading from `.env` for dev convenience
 - Standard library: `sqlite3`, `asyncio`, `pathlib`, `datetime`, `random`
+
+Direct dependencies are pinned in `pyproject.toml` (`[project].dependencies`; dev tools in `[dependency-groups].dev`; Pillow in `[dependency-groups].art`). The bot's runtime transitive packages are pinned in `[tool.uv].constraint-dependencies`, and every package is locked in `uv.lock`. Bump with `uv add <pkg>==<ver>` (`--dev` / `--group art`), then commit `pyproject.toml` and `uv.lock` together.
 
 System requirements: `ffmpeg` on PATH for voice playback.
 
@@ -445,8 +446,8 @@ duplicate them here.
 - Preserve existing discord.py runtime behavior unless a change is
   explicitly within task scope.
 - Do not add dependencies. The only approved addition for this
-  project is Pillow, dev-only, in `requirements-dev.txt` (never in
-  runtime `requirements.txt`). discord.py stays at 2.7.1.
+  project is Pillow, dev-only, in the `art` dependency group of
+  `pyproject.toml` (never in `[project].dependencies`). discord.py stays at 2.7.1.
 - Do not add LLM-generated or AI-written text to the bot's runtime
   output (anything Ocha sends to Discord). Use only strings defined in
   `app/constants.py` or given verbatim in the Task Prompt. The ASCII

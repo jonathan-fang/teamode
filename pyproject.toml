@@ -1,3 +1,53 @@
+[project]
+name = "teamode"
+version = "0.0.0" # Not used: teamode has no packaged version
+description = "Ocha: Discord bot for focused co-working sessions"
+requires-python = ">=3.12"
+# Direct dependencies only, pinned exactly. Transitive pins live in uv.lock.
+dependencies = [
+    "discord.py[voice]==2.7.1",
+    "python-dotenv==1.2.2",
+]
+
+[dependency-groups]
+dev = [
+    "pip-audit==2.10.0",
+    "pyright==1.1.398",
+    "pytest==9.0.3",
+    "pytest-asyncio==1.3.0",
+    "ruff==0.11.13",
+    "vulture==2.16",
+]
+# Art asset generation only (scripts/generate_art.py). Never installed at runtime.
+art = [
+    "Pillow==12.3.0",
+]
+
+[tool.uv]
+# teamode is a bot run from source (python3 teamode.py), not an installable package.
+package = false
+# Dev venvs get Pillow too: pyright type-checks scripts/generate_art.py.
+# A runtime-only install is: uv sync --no-default-groups
+default-groups = ["dev", "art"]
+# Hold the bot's runtime dependency tree at the versions it ran on before uv.
+# Raise them deliberately, not as a side effect of uv lock.
+constraint-dependencies = [
+    "aiohappyeyeballs==2.6.1",
+    "aiohttp==3.13.5",
+    "aiosignal==1.4.0",
+    "attrs==26.1.0",
+    "cffi==2.0.0",
+    "davey==0.1.5",
+    "frozenlist==1.8.0",
+    "idna==3.14",
+    "multidict==6.7.1",
+    "propcache==0.5.2",
+    "pycparser==3.0",
+    "pynacl==1.5.0",
+    "typing-extensions==4.15.0",
+    "yarl==1.23.0",
+]
+
 [tool.pytest.ini_options]
 asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
