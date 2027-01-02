@@ -183,6 +183,7 @@ export TEAMODE_DB_PATH="./sessions.db"              # optional; this is the defa
 export TEAMODE_LOG_PATH="./teamode.log"            # optional; rotating log file, empty disables
 export TEAMODE_DEV_GUILD_ID="111...,222..."         # optional; comma-separated guild IDs
 export TEAMODE_TIMEZONE="America/Los_Angeles"       # optional; IANA name, this is the default
+export TEAMODE_FOCUS_STATE_PATH="$HOME/.teamode/focus.json"  # optional; unset disables
 ```
 
 - **`TEAMODE_DEV_GUILD_ID`** registers slash commands per-guild for
@@ -195,6 +196,11 @@ export TEAMODE_TIMEZONE="America/Los_Angeles"       # optional; IANA name, this 
   times are read (everyone types times in this one timezone). An invalid IANA name logs
   a warning and falls back to the default; if even the default is
   unavailable, falls back to UTC.
+- **`TEAMODE_FOCUS_STATE_PATH`** makes Ocha keep a small JSON status
+  file of running and recently ended sessions (last 24 h) and the
+  current break, for other programs on the same machine (such as
+  focustimer-sync) to read. Rewritten atomically on every change;
+  unset or empty, no file is written.
 
 ### Run
 

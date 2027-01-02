@@ -9,6 +9,7 @@ fi
 # Requires ~/.teamode-secrets with DISCORD_BOT_TOKEN set.
 # Optional env vars (set in .bashrc or ~/.teamode-secrets):
 #   TEAMODE_DB_PATH     — SQLite DB path (default: ./sessions.db)
+#   TEAMODE_FOCUS_STATE_PATH — focus status JSON for focustimer-sync (unset: off)
 #   TEAMODE_REPO        — path to repo root; defaults to script's parent directory
 #   TEAMODE_STABLE_PATH — path to stable worktree; defaults to ../teamode-stable
 

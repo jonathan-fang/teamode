@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- **Focus status file.** Set `TEAMODE_FOCUS_STATE_PATH` and Ocha keeps a
+  small JSON file saying which `/teamode` and `/groove` sessions are
+  running (timer or follow-up), which ended in the last 24 hours (with
+  their end time and outcome), and whether a break is on. Other programs
+  on the same machine, such as focustimer-sync, can read it to pause
+  break reminders during a session. It is rewritten in one step on every
+  change and reset at startup. Unset, nothing is written.
+
 ## v26Q4.0.0.0 — 2027-01-02
 
 ### Added

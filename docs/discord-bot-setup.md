@@ -110,6 +110,8 @@ DISCORD_BOT_TOKEN=<your-bot-token>
 TEAMODE_DEV_GUILD_ID=<your-dev-guild-id>
 TEAMODE_DB_PATH=./sessions.db
 TEAMODE_LOG_PATH=./teamode.log
+# Optional: focus status JSON for focustimer-sync (unset disables)
+# TEAMODE_FOCUS_STATE_PATH=/home/<you>/.teamode/focus.json
 ```
 
 `.env.example` carries stub values only — never commit a real token.
