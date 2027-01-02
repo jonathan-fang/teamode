@@ -21,6 +21,7 @@ from app.discord_bot.stats import StatsMixin
 from app.discord_bot.tasks import spawn_logged
 from app.discord_bot.timer import TimerMixin
 from app.discord_bot.views import ViewsMixin
+from app.focus_state import FocusState
 from app.rate_limit import RateLimiter
 from app.session import SessionRegistry
 
@@ -48,9 +49,14 @@ class TeaModeBot(
         conn: sqlite3.Connection,
         registry: SessionRegistry,
         crashed_sessions: Sequence[CrashedSession] = (),
+        focus_state: FocusState | None = None,
     ) -> None:
         self._conn = conn
         self._registry = registry
+
+        # The focus status file focustimer-sync reads (off unless the entry
+        # point passes one built from TEAMODE_FOCUS_STATE_PATH).
+        self._focus = focus_state if focus_state is not None else FocusState(None)
 
         # Sessions marked crashed at startup, whose Discord messages are
         # tidied once after the first on_ready (see

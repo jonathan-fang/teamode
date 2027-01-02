@@ -8,7 +8,13 @@ import sys
 import app.db as db
 from app.constants import PID_FILE_PATH
 from app.discord_bot import TeaModeBot
-from app.config import DISCORD_BOT_TOKEN, TEAMODE_DB_PATH, TEAMODE_LOG_PATH
+from app.config import (
+    DISCORD_BOT_TOKEN,
+    TEAMODE_DB_PATH,
+    TEAMODE_FOCUS_STATE_PATH,
+    TEAMODE_LOG_PATH,
+)
+from app.focus_state import FocusState
 from app.pidlock import acquire_pid_lock
 from app.session import SessionRegistry
 
@@ -70,8 +76,17 @@ def main() -> None:
     crashed = db.reconcile_crashed_sessions(conn)
     logger.info("Reconciled %d crashed session(s) on startup", len(crashed))
 
+    # After reconcile: nothing from the last process is still running.
+    focus_state = FocusState(TEAMODE_FOCUS_STATE_PATH)
+    focus_state.reset_at_startup()
+
     registry = SessionRegistry(conn)
-    bot = TeaModeBot(conn=conn, registry=registry, crashed_sessions=crashed)
+    bot = TeaModeBot(
+        conn=conn,
+        registry=registry,
+        crashed_sessions=crashed,
+        focus_state=focus_state,
+    )
     bot.run(DISCORD_BOT_TOKEN)
 
 

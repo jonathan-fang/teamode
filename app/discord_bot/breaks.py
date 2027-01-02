@@ -68,6 +68,7 @@ from app.constants import (
 from app.discord_bot.messages import best_effort
 from app.discord_bot.tasks import spawn_logged
 from app.discord_bot.views import SessionChannel, _now, _send_refusal
+from app.focus_state import FocusState
 from app.session import SessionMode, SessionRegistry
 
 if TYPE_CHECKING:
@@ -216,6 +217,7 @@ class BreakMixin:
     client: discord.Client
     _registry: SessionRegistry
     _rt: RuntimeStore
+    _focus: FocusState
 
     if TYPE_CHECKING:
         # Provided by CommandsMixin — declared here, type-checking only.
@@ -476,7 +478,8 @@ class BreakMixin:
 
         await interaction.response.defer()
 
-        end_time = _now() + timedelta(minutes=break_minutes)
+        start_time = _now()
+        end_time = start_time + timedelta(minutes=break_minutes)
         hhmm = timer_format.format_hhmm(end_time, TEAMODE_TIMEZONE)
         break_message = await channel.send(BREAK_STARTED.format(hhmm=hhmm))
 
@@ -514,6 +517,9 @@ class BreakMixin:
             end_time=end_time,
             session_id=session_id,
             voice_client=voice_client,
+        )
+        self._focus.break_started(
+            channel_id, started_at=start_time, ends_at=end_time, long=is_long
         )
         logger.info(
             "Break started in channel %s for session %s — back at %s",
@@ -558,6 +564,7 @@ class BreakMixin:
             return
 
         self._pop_break(channel_id)
+        self._focus.break_ended(channel_id)
         logger.info("Break ended in channel %s for session %s", channel_id, session_id)
 
         if mode == SessionMode.GROOVE:
@@ -649,6 +656,7 @@ class BreakMixin:
         break_state = self._pop_break(channel_id)
         if break_state is None:
             return
+        self._focus.break_ended(channel_id)
         if not break_state.task.done():
             break_state.task.cancel()
 

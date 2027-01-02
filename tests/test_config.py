@@ -129,3 +129,23 @@ def test_timezone_default_unavailable_falls_back_to_utc(
 
     assert cfg.TEAMODE_TIMEZONE == timezone.utc  # type: ignore[attr-defined]
     assert "UTC" in caplog.text
+
+
+def test_focus_state_path_unset_is_empty(monkeypatch: pytest.MonkeyPatch) -> None:
+    """TEAMODE_FOCUS_STATE_PATH unset → empty string (feature off)."""
+    monkeypatch.setenv("DISCORD_BOT_TOKEN", "test-token-abcd")
+    monkeypatch.delenv("TEAMODE_FOCUS_STATE_PATH", raising=False)
+
+    cfg = _reload_config()
+
+    assert cfg.TEAMODE_FOCUS_STATE_PATH == ""  # type: ignore[attr-defined]
+
+
+def test_focus_state_path_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    """TEAMODE_FOCUS_STATE_PATH set → used as given (whitespace stripped)."""
+    monkeypatch.setenv("DISCORD_BOT_TOKEN", "test-token-abcd")
+    monkeypatch.setenv("TEAMODE_FOCUS_STATE_PATH", " /tmp/focus.json ")
+
+    cfg = _reload_config()
+
+    assert cfg.TEAMODE_FOCUS_STATE_PATH == "/tmp/focus.json"  # type: ignore[attr-defined]

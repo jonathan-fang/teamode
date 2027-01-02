@@ -21,6 +21,9 @@ DISCORD_BOT_TOKEN: str = _raw_token
 TEAMODE_DB_PATH: str = os.environ.get("TEAMODE_DB_PATH", "./sessions.db")
 # Rotating log file (in addition to the console); empty disables it.
 TEAMODE_LOG_PATH: str = os.environ.get("TEAMODE_LOG_PATH", "./teamode.log")
+# Focus status JSON file read by focustimer-sync (see app/focus_state.py);
+# unset or empty disables it.
+TEAMODE_FOCUS_STATE_PATH: str = os.environ.get("TEAMODE_FOCUS_STATE_PATH", "").strip()
 
 
 def _load_timezone(raw_tz: str) -> tzinfo:

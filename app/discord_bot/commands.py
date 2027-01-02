@@ -42,6 +42,7 @@ from app.discord_bot.views import (
     _ChannelCleanup,
     _SetupMessages,
 )
+from app.focus_state import FocusState
 from app.rate_limit import RateLimiter
 from app.session import SessionMode, SessionRegistry
 
@@ -58,6 +59,7 @@ class CommandsMixin:
     _registry: SessionRegistry
     _rate_limiter: RateLimiter
     _rt: RuntimeStore
+    _focus: FocusState
 
     if TYPE_CHECKING:
         # Provided by LifecycleMixin — declared here, type-checking only,
@@ -428,6 +430,7 @@ class CommandsMixin:
             session_id=session.session_id,
             handoff_facilitator_id=str(member.id),
         )
+        self._focus.facilitator_changed(session.session_id, member.display_name)
 
         content = HANDOFF_ANNOUNCE.format(
             old_facilitator_id=old_facilitator_id,

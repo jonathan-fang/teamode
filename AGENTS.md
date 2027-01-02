@@ -69,8 +69,9 @@ product source.
 **`teamode.py`** — entry-point. Acquires the PID lock, probes for
 `ffmpeg` (warns, non-fatal, if missing), loads env vars
 (`DISCORD_BOT_TOKEN`, `TEAMODE_DB_PATH`), initializes the database and
-reconciles crashed sessions, constructs the bot, runs the event loop.
-Imports all logic from `app.discord_bot`.
+reconciles crashed sessions, resets the focus status file (if
+`TEAMODE_FOCUS_STATE_PATH` is set), constructs the bot, runs the event
+loop. Imports all logic from `app.discord_bot`.
 
 **`app/discord_bot/`** — Discord-facing layer, split into mixins
 composed onto one bot class in `client.py`: `CommandsMixin`
@@ -90,7 +91,8 @@ string, as named constants. Pure data: no `discord` or `app.config`
 imports, so it is readable and testable in isolation.
 
 **`app/config.py`** — env var loading (`DISCORD_BOT_TOKEN`,
-`TEAMODE_DB_PATH`, `TEAMODE_DEV_GUILD_ID`, `TEAMODE_TIMEZONE`), with
+`TEAMODE_DB_PATH`, `TEAMODE_DEV_GUILD_ID`, `TEAMODE_TIMEZONE`,
+`TEAMODE_FOCUS_STATE_PATH`), with
 IANA timezone resolution and fallback to UTC if even the default is
 unavailable.
 
@@ -120,6 +122,7 @@ and the single-instance PID lock, respectively.
 | Store | Format | Location | Purpose |
 |---|---|---|---|
 | `sessions` table | SQLite | `$TEAMODE_DB_PATH` (default `./sessions.db`) | One row per `/teamode` invocation. Updated at every state transition. |
+| Focus status file | JSON | `$TEAMODE_FOCUS_STATE_PATH` (unset → off) | Live and last-24 h sessions plus the current break, for focustimer-sync. Written by `app/focus_state.py`; never read back except at startup. |
 
 ## Key Files
 
@@ -228,8 +231,8 @@ APM_RULES › Approval Workflow apply instead.
 ## Configuration & Platform Notes
 
 Do not hardcode local paths or tokens. Read `DISCORD_BOT_TOKEN`,
-`TEAMODE_DB_PATH`, `TEAMODE_DEV_GUILD_ID`, and `TEAMODE_TIMEZONE` from
-environment. Do not check `.env` files into git.
+`TEAMODE_DB_PATH`, `TEAMODE_DEV_GUILD_ID`, `TEAMODE_TIMEZONE`, and
+`TEAMODE_FOCUS_STATE_PATH` from environment. Do not check `.env` files into git.
 
 ### Bot identity
 
