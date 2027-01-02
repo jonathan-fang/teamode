@@ -41,7 +41,7 @@ stable)
     fi
     cd "$STABLE_PATH" || exit 1
     # shellcheck source=/dev/null
-    source "$REPO/.venv/bin/activate"
+    source "$STABLE_PATH/.venv/bin/activate"
     python3 teamode.py
     ;;
 dev | "")
