@@ -327,3 +327,12 @@ TEACUP_BANNER = (
 )
 # Code-block wrapper placing TEACUP_BANNER at the top of the welcome embed.
 WELCOME_BANNER_BLOCK = "```\n{banner}\n```\n"
+
+# ---------------------------------------------------------------------------
+# Focus status file (TEAMODE_FOCUS_STATE_PATH) — read by focustimer-sync
+# ---------------------------------------------------------------------------
+
+# How long an ended session stays in the focus status file (with its
+# ended_at and terminal status) before the next write prunes it, so a
+# reader that was down when the session ended can still pick it up.
+FOCUS_STATE_ENDED_RETENTION_HOURS = 24
