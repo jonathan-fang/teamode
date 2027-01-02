@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v26Q4.0.0.0 — 2027-01-02
+
 ### Added
 
 - **Participant tracking.** Each session now records which humans were
