@@ -61,6 +61,7 @@ from app.constants import (
 )
 from app.discord_bot.messages import best_effort
 from app.discord_bot.tasks import spawn_logged
+from app.focus_state import FocusState
 from app.session import SessionMode, SessionRegistry, SessionState
 
 if TYPE_CHECKING:
@@ -321,6 +322,7 @@ class _ModalBot(Protocol):
     client: discord.Client
     _registry: SessionRegistry
     _rt: RuntimeStore
+    _focus: FocusState
 
     async def _on_countdown_tick(
         self, session_id: int, seconds_remaining: int
@@ -441,9 +443,18 @@ class IntentionModal(discord.ui.Modal, title=INTENTION_MODAL_TITLE):
                 self._session_id,
             )
 
+        # Only the facilitator can submit this modal (timer pick is
+        # facilitator-only), so the submitter's name is the facilitator's.
+        facilitator_name = interaction.user.display_name
+
         # --- Groove: no voice — straight to the timer ---
         if session.mode == SessionMode.GROOVE:
-            await self._activate(session, voice_client=None, voice_channel=None)
+            await self._activate(
+                session,
+                voice_client=None,
+                voice_channel=None,
+                facilitator_name=facilitator_name,
+            )
             return
 
         # --- Connect voice ---
@@ -475,7 +486,10 @@ class IntentionModal(discord.ui.Modal, title=INTENTION_MODAL_TITLE):
         self._bot._rt.session(self._session_id).voice_client = voice_client
 
         await self._activate(
-            session, voice_client=voice_client, voice_channel=voice_channel
+            session,
+            voice_client=voice_client,
+            voice_channel=voice_channel,
+            facilitator_name=facilitator_name,
         )
 
     async def _activate(
@@ -484,12 +498,14 @@ class IntentionModal(discord.ui.Modal, title=INTENTION_MODAL_TITLE):
         *,
         voice_client: discord.VoiceClient | None,
         voice_channel: discord.VoiceChannel | None,
+        facilitator_name: str | None = None,
     ) -> None:
         """Advance to ACTIVE, post the timer message, and schedule the countdown.
 
         *voice_client* / *voice_channel* are ``None`` for a Groove session,
         which skips the voice status and records only the facilitator as a
-        participant.
+        participant. *facilitator_name* (display name) goes only to the
+        focus status file.
         """
         self._bot._registry.mark_active(session_id=self._session_id)
         assert session.duration_minutes is not None
@@ -539,6 +555,18 @@ class IntentionModal(discord.ui.Modal, title=INTENTION_MODAL_TITLE):
             logger.exception(
                 "Failed to record participants for session %s", self._session_id
             )
+
+        self._bot._focus.session_active(
+            session_id=self._session_id,
+            mode=session.mode.value,
+            guild_id=session.guild_id,
+            text_channel_id=session.text_channel_id,
+            facilitator=facilitator_name,
+            participant_ids=participant_ids,
+            intention=(session.intention or "").strip() or None,
+            started_at=started_at,
+            ends_at=ends_at,
+        )
 
         initial_content, initial_embed = _build_timer_message(
             intention=session.intention,
@@ -601,6 +629,7 @@ class IntentionModal(discord.ui.Modal, title=INTENTION_MODAL_TITLE):
                     session_id,
                 )
             self._bot._registry.mark_followup(session_id=session_id)
+            self._bot._focus.session_followup(session_id)
             # The countdown is over. edit_state is left for
             # _run_end_of_session to take (it finalizes the timer message
             # from it).
@@ -768,6 +797,7 @@ class ViewsMixin:
     client: discord.Client
     _registry: SessionRegistry
     _rt: RuntimeStore
+    _focus: FocusState
 
     if TYPE_CHECKING:
         # Methods provided by TimerMixin / LifecycleMixin at runtime — declared

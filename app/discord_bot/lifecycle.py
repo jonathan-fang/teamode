@@ -48,6 +48,7 @@ from app.discord_bot.views import (
     _build_welcome_embed,
     _now,
 )
+from app.focus_state import FocusState
 from app.session import Session, SessionMode, SessionRegistry, SessionState
 
 logger = logging.getLogger(__name__)
@@ -64,6 +65,7 @@ class LifecycleMixin:
     client: discord.Client
     _registry: SessionRegistry
     _rt: RuntimeStore
+    _focus: FocusState
 
     if TYPE_CHECKING:
         # Provided by BreakMixin — declared here, type-checking only, so
@@ -154,7 +156,14 @@ class LifecycleMixin:
         already disconnected or never connected. Callers that need a status
         set on the way to a terminal state (Finished, solo-grace Cancelled)
         set it themselves before disconnecting.
+
+        Also marks the session ended in the focus status file (a no-op for
+        one the file never showed, or already ended).
         """
+        session = self._registry.get(session_id)
+        if session is not None:
+            self._focus.session_ended(session_id, session.state.value)
+
         runtime = self._rt.pop_session(session_id)
         if runtime is None:
             return
@@ -709,6 +718,7 @@ class LifecycleMixin:
                 logger.exception(
                     "Failed to record late joiner for session %s", session.session_id
                 )
+            self._focus.participant_joined(session.session_id, str(member.id))
 
         runtime = self._rt.peek_session(session.session_id)
         if (
@@ -757,6 +767,9 @@ class LifecycleMixin:
         self._registry.mark_handoff(
             session_id=session.session_id,
             handoff_facilitator_id=str(new_facilitator.id),
+        )
+        self._focus.facilitator_changed(
+            session.session_id, new_facilitator.display_name
         )
 
         channel = self.client.get_channel(int(session.text_channel_id))
